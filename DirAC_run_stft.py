@@ -7,7 +7,7 @@ from compute_directional_parameters import compute_directional_parameters
 from interpolate_filter_spec import interpolate_filter_spec
 from updateDirectFilters import update_direct_filters
 from updatediffusefilters import update_diffuse_filters
-from config import Config
+from config import Config,get_ls
 
 def cart2sph_vec(cart):
     """
@@ -111,6 +111,9 @@ def dirac_run_stft(insig, dirac_struct):
 
     #binauralizer
     config = Config()
+    config.lsPositions = get_ls((dirac_struct['ls_dirs'][:,0]),(dirac_struct['ls_dirs'][:,1]))
+
+
     binauralizer = BinauralDSP(config, config.lsPositions.shape[0])
     ls_doa = cart2sph_vec(config.lsPositions)
     binauralizer.set_doa(ls_doa[:, 0], ls_doa[:, 1])
@@ -160,8 +163,9 @@ def dirac_run_stft(insig, dirac_struct):
         dir_out_frame_sig = np.real(np.fft.ifft(build_full_spec(dir_out_frame_spec), axis=0))
         diff_out_frame_sig = np.real(np.fft.ifft(build_full_spec(diff_out_frame_spec), axis=0))
 
-        #---------------------------
-        out_block = binauralizer.process(dir_out_frame_sig)
+        #binauralizer---------------------------
+        ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig
+        out_block = binauralizer.process(ls_out_frame_sig)
 
         # Add to output buffers
         dir_outsig[idx: idx + fftsize, :] += dir_out_frame_sig
@@ -195,4 +199,4 @@ def dirac_run_stft(insig, dirac_struct):
     diff_sig_final = diff_outsig[start_idx:end_idx, :]
     ls_sig = dir_sig_final + diff_sig_final
 
-    return ls_sig, dir_sig_final, diff_outsig, dirac_struct
+    return ls_sig, dir_outsig_bi, dir_sig_final, diff_outsig, dirac_struct

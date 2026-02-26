@@ -89,7 +89,7 @@ def matlab_transfer():
     # 3. Save (soundfile wants Samples x Channels)
     #sfile.write('Bi_rotatingBand.wav', hp_output, fs)
 
-    [LSsig_2D, DIRsig_2D, DIFFsig_2D, DirAC_struct] = dirac_run_stft(bf_signal.time.T, DirAC_struct)# diffuse has been changed to dir bi
+    [LSsig_2D, dir_outsig_bi, DIRsig_2D, DIFFsig_2D, DirAC_struct] = dirac_run_stft(bf_signal.time.T, DirAC_struct)# diffuse has been changed to dir bi
     dirsig = pf.Signal(LSsig_2D.T, fs)
     dirAC_hp_output = headphone_itd_ild_simulation(dirsig.time.T, DirAC_struct)
     #sfile.write('DirAC_Bi_rotatingBand.wav', dirAC_hp_output, fs)

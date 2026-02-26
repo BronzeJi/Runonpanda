@@ -15,16 +15,7 @@ class Config:
         self.ambiOrder = 3
         self.maxre = True
         self.spatialDecoding = 'binaural'
-        #self.lsPositions = default_loudspeakers()
-        self.lsPositions = np.array([
-    [ 1.00000000e+00,  0.00000000e+00,  0.00000000e+00], # 0°
-    [ 8.66025404e-01,  5.00000000e-01,  0.00000000e+00], # 30°
-    [ 8.66025404e-01, -5.00000000e-01,  0.00000000e+00], # -30°
-    [-3.42020143e-01,  9.39692621e-01,  0.00000000e+00], # 110°
-    [-3.42020143e-01, -9.39692621e-01,  0.00000000e+00], # -110°
-    [-8.66025404e-01,  5.00000000e-01,  0.00000000e+00], # 150°
-    [-8.66025404e-01, -5.00000000e-01,  0.00000000e+00]  # -150°
-])
+        self.lsPositions = default_loudspeakers()
         self.maximumDelay = self.fs
         self.RT60_Low = 2
         self.RT60_High = 0.5
@@ -35,6 +26,23 @@ class Config:
         self.Late_numberOfDelays = 8
         self.Late_feedbackMatrix = np.ones(self.Late_numberOfDelays)
         self.Late_MaximumDelay = self.fs
+
+
+
+def get_ls(azis,eles):
+
+    # Convert degrees to radians
+    ls_azi_rad = np.deg2rad(azis)
+    ls_ele_rad = np.deg2rad(eles)
+
+    # Convert spherical to Cartesian
+    ls_x = np.cos(ls_ele_rad) * np.cos(ls_azi_rad)
+    ls_y = np.cos(ls_ele_rad) * np.sin(ls_azi_rad)
+    ls_z = np.sin(ls_ele_rad)
+
+    ls_positions = np.stack((ls_x, ls_y, ls_z), axis=-1)
+
+    return ls_positions
 
 
 def default_loudspeakers():

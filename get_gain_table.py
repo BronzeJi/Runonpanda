@@ -11,7 +11,7 @@ def get_gain_table(ls_dirs):
 
     # Determine if 2D or 3D
     # is2D if it's a single vector or all elevations are 0
-    is2D = (ls_dirs.ndim == 1) #or np.all(ls_dirs[:, 1] == 0)
+    is2D = (ls_dirs.ndim == 1) or np.all(ls_dirs[:, 1] == 0)
 
     if is2D:
         # =============================

@@ -73,35 +73,33 @@ def runchirp():
     bf_signal = pf.Signal(bfsig_raw, fs)
 
     # 7. Define Loudspeaker Directions (7.1 Surround)
-    ls_azimuths = np.array([-30, 0, 30, -110, 110, -150, 150])
+    ls_azimuths = np.array([[ -30.,    0.],[   0.,    0.],[  30.,    0.],[-110.,    0.],[ 110.,    0.], [-150.,    0.], [ 150.,    0.]])
 
     print(f"B-format signal generated: {bf_signal.n_samples} samples.")
     print(f"Loudspeaker setup defined for {ls_azimuths.size} channels.")
 
     DirAC_struct = dirac_init_stft(ls_azimuths, fs_out)
     # 1. Compute the linear decoding
-    lin_data = (bf_signal.time.T @ DirAC_struct['decodingMtx'].T) / np.sqrt(7)
+    #lin_data = (bf_signal.time.T @ DirAC_struct['decodingMtx'].T) / np.sqrt(7)
     # 2. Create PyFar Signal (expects Channels x Samples)
-    lin_sig_2d = pf.Signal(lin_data.T, fs)
-    hp_output = headphone_itd_ild_simulation(lin_sig_2d.time.T, DirAC_struct)
+    #lin_sig_2d = pf.Signal(lin_data.T, fs)
+    #hp_output = headphone_itd_ild_simulation(lin_sig_2d.time.T, DirAC_struct)
     # 3. Save (soundfile wants Samples x Channels)
     #sfile.write('Bi_rotatingBand.wav', hp_output, fs)
 
-    [LSsig_2D, DIRsig_2D, DIFFsig_2D, DirAC_struct] = dirac_run_stft(bf_signal.time.T, DirAC_struct)
-    sig = pf.Signal(LSsig_2D.T, fs)
+    [LSsig_2D,dir_outsig_bi, DIRsig_2D, DIFFsig_2D, DirAC_struct] = dirac_run_stft(bf_signal.time.T, DirAC_struct)
+    sig = pf.Signal(DIRsig_2D.T, fs)
     dirAC_hp_output = headphone_itd_ild_simulation(sig.time.T, DirAC_struct)
+    DIRsig_2D_norm = dirAC_hp_output / (np.max(np.abs(dirAC_hp_output)) + 1e-10)
     #sfile.write('DirAC_Bi_rotatingBand.wav', dirAC_hp_output, fs)
-    # 4. Play
-    # display(Audio(lin_sig_2d.time, rate=fs))
-    norm_sig = hp_output / (np.max(np.abs(hp_output)) + 1e-10)
-    dirAC_norm_sig = dirAC_hp_output / (np.max(np.abs(dirAC_hp_output)) + 1e-10)
-    DIRsig_2D_output = headphone_itd_ild_simulation(sig, DirAC_struct)
-    DIRsig_2D_norm=DIRsig_2D_output / (np.max(np.abs(DIRsig_2D_output)) + 1e-10)
+    DIRsig_2D_norm_bi=dir_outsig_bi / (np.max(np.abs(dir_outsig_bi)) + 1e-10)
 
     sd._terminate()
     sd._initialize()
     sd.default.device = 0, 1
     sd.play(DIRsig_2D_norm, 12000)
+    sd.wait()
+    sd.play(DIRsig_2D_norm_bi, 12000)
     sd.wait()
     return DirAC_struct
 
