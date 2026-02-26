@@ -22,7 +22,7 @@ def get_gain_table(ls_dirs):
         vbap_table = np.zeros((len(azi_grid), n_ls))
 
         # Sort loudspeakers by angle (0-360)
-        az_ls = ls_dirs[:,] % 360
+        az_ls = ls_dirs[:,0] % 360
         idx_sort = np.argsort(az_ls)
         ls_sorted = az_ls[idx_sort]
 

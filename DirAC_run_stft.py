@@ -164,8 +164,8 @@ def dirac_run_stft(insig, dirac_struct):
         diff_out_frame_sig = np.real(np.fft.ifft(build_full_spec(diff_out_frame_spec), axis=0))
 
         #binauralizer---------------------------
-        ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig
-        out_block = binauralizer.process(ls_out_frame_sig)
+        #ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig   comment as the lack of decorrelations
+        out_block = binauralizer.process(dir_out_frame_sig)
 
         # Add to output buffers
         dir_outsig[idx: idx + fftsize, :] += dir_out_frame_sig
@@ -178,7 +178,7 @@ def dirac_run_stft(insig, dirac_struct):
     # Remove delays
     dir_outsig = dir_outsig[hopsize:, :]
     diff_outsig = diff_outsig[hopsize:, :]
-    dir_outsig_bi=dir_outsig_bi[hopsize:, :]
+    #dir_outsig_bi=dir_outsig_bi[hopsize:, :]
 
 
     # 8. Apply decorrelation
@@ -198,5 +198,8 @@ def dirac_run_stft(insig, dirac_struct):
     dir_sig_final = dir_outsig[start_idx:end_idx, :]
     diff_sig_final = diff_outsig[start_idx:end_idx, :]
     ls_sig = dir_sig_final + diff_sig_final
+
+    #dir_outsig_bi =np.zeros((total_len, 2))
+    #dir_outsig_bi = binauralizer.process(ls_sig)
 
     return ls_sig, dir_outsig_bi, dir_sig_final, diff_outsig, dirac_struct
