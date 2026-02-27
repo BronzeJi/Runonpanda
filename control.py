@@ -75,7 +75,7 @@ def matlab_transfer():
     bf_signal = pf.Signal(bfsig_raw, fs)
 
     # 7. Define Loudspeaker Directions (7.1 Surround)
-    ls_azimuths = np.array([-30, 0, 30, -110, 110, -150, 150])
+    ls_azimuths = np.array([[-30., 0.], [0., 0.], [30., 0.], [-110., 0.], [110., 0.], [-150., 0.], [150., 0.]])
 
     print(f"B-format signal generated: {bf_signal.n_samples} samples.")
     print(f"Loudspeaker setup defined for {ls_azimuths.size} channels.")
@@ -105,7 +105,7 @@ def matlab_transfer():
     plt.plot(DIFFsig_2D)
     plt.show()
 
-    sd.play(norm_sig, fs)
+    sd.play(dir_outsig_bi, fs)
     sd.wait()
     sd.play(dirAC_norm_sig, fs)
     sd.wait()

@@ -10,6 +10,7 @@ import soundfile as sfile
 
 from DirAC_run_stft import dirac_run_stft
 from dirac_init_stft import dirac_init_stft
+from get_bformat import encode_to_b_format
 from headphone_itd_ild_simulation import headphone_itd_ild_simulation
 from matplotlib.animation import FuncAnimation
 
@@ -55,11 +56,12 @@ def runchirp():
     #
     # 4. Generate B-Format Signals (W, X, Y, Z) or do i actually get this??  but in block
     #bw = np.average(y_bandpassed.time.T,axis=1)
-    bw =  y_bandpassed.time.T[:,2]# DOA signal
+    #bw =  y_bandpassed.time.T[:,2]# DOA signal
 
-    bx = y_bandpassed.time.T[:,2]- y_bandpassed.time.T[:,5]
-    by = y_bandpassed.time.T[:,0]- y_bandpassed.time.T[:,3]
-    bz = y_bandpassed.time.T[:,1]- y_bandpassed.time.T[:,4]
+    #bx = y_bandpassed.time.T[:,2]- y_bandpassed.time.T[:,5]
+    #by = y_bandpassed.time.T[:,0]- y_bandpassed.time.T[:,3]
+    #bz = y_bandpassed.time.T[:,1]- y_bandpassed.time.T[:,4]
+    bw, bx, by, bz = encode_to_b_format(y_bandpassed.time.T)
 
     # 6. Organize into Pyfar Signal
     # Pyfar expects (channels, samples)
