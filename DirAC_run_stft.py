@@ -167,31 +167,32 @@ def dirac_run_stft(insig, dirac_struct):
         #binauralizer---------------------------
         #ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig   comment as the lack of decorrelations
         out_block = binauralizer.process(dir_out_frame_sig)
-        diff_out_block = binauralizer.process(diff_out_frame_sig)
 
         # Add to output buffers
         dir_outsig[idx: idx + fftsize, :] += dir_out_frame_sig
         dir_outsig_bi[idx: idx + fftsize, :] += out_block
         diff_outsig[idx: idx + fftsize, :] += diff_out_frame_sig
-        diff_outsig_bi[idx: idx + fftsize, :] += diff_out_block
 
+
+        # 8. Apply decorrelation
+        if dirac_struct.get('decorDelay') and dirac_struct['decorDelay'] != 0:
+            delay = dirac_struct['decorDelay']
+            temp_sig = np.vstack((diff_outsig[idx: idx + fftsize, :], np.zeros((delay, n_out_chan))))
+            temp_sig = fft_filter_multichannel(dirac_struct['decorFilt'], temp_sig)
+            diff_outsig[idx: idx + fftsize, :] = temp_sig[delay:, :]
+        else:
+            diff_outsig[idx: idx + fftsize, :] = fft_filter_multichannel(dirac_struct['decorFilt'], diff_outsig[idx: idx + fftsize, :])
+
+        diff_out_block = binauralizer.process(diff_outsig[idx: idx + fftsize, :])
+        diff_outsig_bi[idx: idx + fftsize, :] += diff_out_block
 
     dirac_struct["parhistory"] = np.stack(parhistory, axis=0)
 
     # Remove delays
     dir_outsig = dir_outsig[hopsize:, :]
     diff_outsig = diff_outsig[hopsize:, :]
-    #dir_outsig_bi=dir_outsig_bi[hopsize:, :]
-
-
-    # 8. Apply decorrelation
-    if dirac_struct.get('decorDelay') and dirac_struct['decorDelay'] != 0:
-        delay = dirac_struct['decorDelay']
-        temp_sig = np.vstack((diff_outsig, np.zeros((delay, n_out_chan))))
-        temp_sig = fft_filter_multichannel(dirac_struct['decorFilt'], temp_sig)
-        diff_outsig = temp_sig[delay:, :]
-    else:
-        diff_outsig = fft_filter_multichannel(dirac_struct['decorFilt'], diff_outsig)
+    dir_outsig_bi=dir_outsig_bi[hopsize:, :]
+    diff_outsig_bi=diff_outsig_bi[hopsize:, :]
 
     # 9. Final truncation to original length
     # MATLAB: hopsize+(1:lInsig)
@@ -201,8 +202,9 @@ def dirac_run_stft(insig, dirac_struct):
     dir_sig_final = dir_outsig[start_idx:end_idx, :]
     diff_sig_final = diff_outsig[start_idx:end_idx, :]
     ls_sig = dir_sig_final + diff_sig_final
+    ls_sig_bi = dir_outsig_bi + diff_outsig_bi
 
     #dir_outsig_bi =np.zeros((total_len, 2))
     #dir_outsig_bi = binauralizer.process(ls_sig)
 
-    return ls_sig, dir_outsig_bi, dir_sig_final, diff_outsig, dirac_struct
+    return ls_sig, ls_sig_bi, dir_sig_final, diff_outsig, dirac_struct
