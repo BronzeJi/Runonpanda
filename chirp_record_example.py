@@ -7,6 +7,7 @@ import os
 import tkinter as tk
 from tkinter import messagebox
 import soundfile as sfile
+from matplotlib.pyplot import figure
 
 from DirAC_run_stft import dirac_run_stft
 from dirac_init_stft import dirac_init_stft
@@ -90,7 +91,7 @@ def runchirp():
     #sfile.write('Bi_rotatingBand.wav', hp_output, fs)
 
     [LSsig_2D,dir_outsig_bi, DIRsig_2D, DIFFsig_2D, DirAC_struct] = dirac_run_stft(bf_signal.time.T, DirAC_struct)
-    sig = pf.Signal(DIRsig_2D.T, fs)
+    sig = pf.Signal(LSsig_2D.T, fs)
     dirAC_hp_output = headphone_itd_ild_simulation(sig.time.T, DirAC_struct)
     DIRsig_2D_norm = dirAC_hp_output / (np.max(np.abs(dirAC_hp_output)) + 1e-10)
     #sfile.write('DirAC_Bi_rotatingBand.wav', dirAC_hp_output, fs)
@@ -152,17 +153,33 @@ def run_my_code():
         y = np.cos(np.deg2rad(ele)) * np.sin(np.deg2rad(azi))
         z = np.sin(np.deg2rad(ele))
 
-        fig = plt.figure()
+        """fig = plt.figure()
         ax = fig.add_subplot(111, projection='3d')
 
         ax.set_xlim(-1, 1)
         ax.set_ylim(-1, 1)
         ax.set_zlim(-1, 1)
+        ax.set_xlabel('X Label')
+        ax.set_ylabel('Y Label')
+        ax.set_zlabel('Z Label')
 
         scat = ax.scatter([], [], [], s=10)
 
         def update(t):
             scat._offsets3d = (x[t], y[t], z[t])
+            ax.set_title(f"time {t}")
+            return scat,"""
+        fig, ax = plt.subplots()
+
+        ax.set_xlim(-1, 1)
+        ax.set_ylim(-1, 1)
+        ax.set_xlabel('X Label')
+        ax.set_ylabel('Y Label')
+
+        scat = ax.scatter([], [], s=10)
+
+        def update(t):
+            scat.set_offsets(np.column_stack((x[t], y[t])))
             ax.set_title(f"time {t}")
             return scat,
 

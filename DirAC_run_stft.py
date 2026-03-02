@@ -95,6 +95,7 @@ def dirac_run_stft(insig, dirac_struct):
     dir_outsig = np.zeros((total_len, n_out_chan))
     diff_outsig = np.zeros((total_len, n_out_chan))
     dir_outsig_bi =np.zeros((total_len, 2))
+    diff_outsig_bi =np.zeros((total_len, 2))
     # Window (Hann window padded to fftsize)
     window = hann(winsize, sym=False)
     window = np.pad(window, (0, winsize), 'constant')
@@ -166,11 +167,13 @@ def dirac_run_stft(insig, dirac_struct):
         #binauralizer---------------------------
         #ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig   comment as the lack of decorrelations
         out_block = binauralizer.process(dir_out_frame_sig)
+        diff_out_block = binauralizer.process(diff_out_frame_sig)
 
         # Add to output buffers
         dir_outsig[idx: idx + fftsize, :] += dir_out_frame_sig
         dir_outsig_bi[idx: idx + fftsize, :] += out_block
         diff_outsig[idx: idx + fftsize, :] += diff_out_frame_sig
+        diff_outsig_bi[idx: idx + fftsize, :] += diff_out_block
 
 
     dirac_struct["parhistory"] = np.stack(parhistory, axis=0)

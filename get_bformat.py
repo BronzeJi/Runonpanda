@@ -3,12 +3,12 @@ import numpy as np
 # 1. Define the corrected physical coordinates of your 6 mics
 # (Azi, Ele)
 mic_coords = np.array([
-    [-np.pi / 4, np.pi / 4],  # Mic 0: Front-Right Top
-    [-3 * np.pi / 4, -np.pi / 4],  # Mic 1: Back-Right Bottom
+    [np.pi / 4, np.pi / 4],  # Mic 0: Front-Right Top
+    [3 * np.pi / 4, -np.pi / 4],  # Mic 1: Back-Right Bottom
     [0, -np.pi / 4],  # Mic 2: Front-Center Bottom
-    [3 * np.pi / 4, -np.pi / 4],  # Mic 3: Back-Left Bottom
-    [np.pi / 4, np.pi / 4],  # Mic 4: Front-Left Top
-    [np.pi, np.pi / 4]  # Mic 5: Front-Center Top
+    [-3 * np.pi / 4, -np.pi / 4],  # Mic 3: Back-Left Bottom
+    [-np.pi / 4, np.pi / 4],  # Mic 4: Front-Left Top
+    [-np.pi, np.pi / 4]  # Mic 5: Front-Center Top
 ])
 
 
