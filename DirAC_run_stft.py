@@ -9,6 +9,56 @@ from updateDirectFilters import update_direct_filters
 from updatediffusefilters import update_diffuse_filters
 from config import Config,get_ls
 
+import numpy as np
+
+def print_bformat_direction(hop_128x4, order="fuma"):
+    """
+    Estimate and print DOA from a Hann-windowed B-format hop of shape (N, 4).
+
+    Parameters
+    ----------
+    hop_128x4 : np.ndarray
+        Shape (N, 4). Can be real (time-domain) or complex (TF-domain).
+    order : str
+        "fuma" assumes channel order [W, X, Y, Z]
+        "acn"  assumes ACN order [W, Y, Z, X] for FOA (0,1,2,3)
+
+    Prints
+    ------
+    Azimuth (deg):  -180..180  (0 = +X/front, +90 = +Y/left)
+    Elevation (deg): -90..90   (+ = up)
+    """
+    B = np.asarray(hop_128x4)
+    if B.ndim != 2 or B.shape[1] != 4:
+        raise ValueError(f"Expected shape (N,4), got {B.shape}")
+
+    # Unpack channels
+    if order.lower() == "fuma":
+        W, X, Y, Z = B[:, 0], B[:, 1], B[:, 2], B[:, 3]
+    elif order.lower() == "acn":
+        # FOA ACN: [0,1,2,3] = [W, Y, Z, X]
+        W, Y, Z, X = B[:, 0], B[:, 1], B[:, 2], B[:, 3]
+    else:
+        raise ValueError('order must be "fuma" or "acn"')
+
+    # Active-intensity-like vector (works for real or complex)
+    # (If complex, uses Re{W * conj(XYZ)} )
+    Ix = np.sum(np.real(W * np.conj(X)))
+    Iy = np.sum(np.real(W * np.conj(Y)))
+    Iz = np.sum(np.real(W * np.conj(Z)))
+
+    # If signal is extremely small, avoid nonsense angles
+    mag = np.sqrt(Ix*Ix + Iy*Iy + Iz*Iz)
+    if mag < 1e-12:
+        print("Direction undefined (very low energy).")
+        return
+
+    az = np.degrees(np.arctan2(Iy, Ix))  # -180..180
+    el = np.degrees(np.arctan2(Iz, np.sqrt(Ix*Ix + Iy*Iy)))  # -90..90
+
+    print(f"Azimuth:   {az:.2f}°")
+    print(f"Elevation: {el:.2f}°")
+
 def cart2sph_vec(cart):
     """
     Vectorized conversion from Cartesian to spherical coordinates.
@@ -128,6 +178,8 @@ def dirac_run_stft(insig, dirac_struct):
         in_frame_sig = np.vstack((frame, np.zeros((winsize, n_in_chan))))
         in_frame_sig *= window
 
+        print(f"index{idx}")
+        print_bformat_direction(in_frame_sig)
         # 2. FFT (RFFT is more efficient for real signals, but we'll use FFT to match MATLAB)
         in_frame_spec = np.fft.fft(in_frame_sig, axis=0)
         in_frame_spec = in_frame_spec[:fftsize // 2 + 1, :]  # Keep positive freqs
@@ -167,32 +219,31 @@ def dirac_run_stft(insig, dirac_struct):
         #binauralizer---------------------------
         #ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig   comment as the lack of decorrelations
         out_block = binauralizer.process(dir_out_frame_sig)
+        diff_out_block = binauralizer.process(diff_out_frame_sig)
 
         # Add to output buffers
         dir_outsig[idx: idx + fftsize, :] += dir_out_frame_sig
         dir_outsig_bi[idx: idx + fftsize, :] += out_block
         diff_outsig[idx: idx + fftsize, :] += diff_out_frame_sig
-
-
-        # 8. Apply decorrelation
-        if dirac_struct.get('decorDelay') and dirac_struct['decorDelay'] != 0:
-            delay = dirac_struct['decorDelay']
-            temp_sig = np.vstack((diff_outsig[idx: idx + fftsize, :], np.zeros((delay, n_out_chan))))
-            temp_sig = fft_filter_multichannel(dirac_struct['decorFilt'], temp_sig)
-            diff_outsig[idx: idx + fftsize, :] = temp_sig[delay:, :]
-        else:
-            diff_outsig[idx: idx + fftsize, :] = fft_filter_multichannel(dirac_struct['decorFilt'], diff_outsig[idx: idx + fftsize, :])
-
-        diff_out_block = binauralizer.process(diff_outsig[idx: idx + fftsize, :])
         diff_outsig_bi[idx: idx + fftsize, :] += diff_out_block
+
 
     dirac_struct["parhistory"] = np.stack(parhistory, axis=0)
 
     # Remove delays
     dir_outsig = dir_outsig[hopsize:, :]
     diff_outsig = diff_outsig[hopsize:, :]
-    dir_outsig_bi=dir_outsig_bi[hopsize:, :]
-    diff_outsig_bi=diff_outsig_bi[hopsize:, :]
+    #dir_outsig_bi=dir_outsig_bi[hopsize:, :]
+
+
+    # 8. Apply decorrelation
+    if dirac_struct.get('decorDelay') and dirac_struct['decorDelay'] != 0:
+        delay = dirac_struct['decorDelay']
+        temp_sig = np.vstack((diff_outsig, np.zeros((delay, n_out_chan))))
+        temp_sig = fft_filter_multichannel(dirac_struct['decorFilt'], temp_sig)
+        diff_outsig = temp_sig[delay:, :]
+    else:
+        diff_outsig = fft_filter_multichannel(dirac_struct['decorFilt'], diff_outsig)
 
     # 9. Final truncation to original length
     # MATLAB: hopsize+(1:lInsig)
@@ -202,9 +253,8 @@ def dirac_run_stft(insig, dirac_struct):
     dir_sig_final = dir_outsig[start_idx:end_idx, :]
     diff_sig_final = diff_outsig[start_idx:end_idx, :]
     ls_sig = dir_sig_final + diff_sig_final
-    ls_sig_bi = dir_outsig_bi + diff_outsig_bi
 
     #dir_outsig_bi =np.zeros((total_len, 2))
     #dir_outsig_bi = binauralizer.process(ls_sig)
 
-    return ls_sig, ls_sig_bi, dir_sig_final, diff_outsig, dirac_struct
+    return ls_sig, dir_outsig_bi, dir_sig_final, diff_outsig, dirac_struct

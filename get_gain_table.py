@@ -107,7 +107,17 @@ def get_gain_table(ls_dirs):
                     gains = np.array([1, 0, 0])
 
                 gains[gains < 0] = 0
-                gains /= (np.linalg.norm(gains) + 1e-10)
+                try:
+                    gains = gains / (np.linalg.norm(gains) + 1e-10)
+                except TypeError as e:
+                    print("Normalization failed:", e)
+                    print("gains dtype:", gains.dtype)
+                    print("gains type:", type(gains))
+                    print("gains shape:", getattr(gains, "shape", None))
+                    print("gains min/max:", np.min(gains), np.max(gains))
+                    denom = (np.linalg.norm(gains) + 1e-10)
+                    print("denom:", denom, "type:", type(denom))
+                    raise
 
                 gtemp = np.zeros(n_ls)
                 gtemp[trip_indices] = gains

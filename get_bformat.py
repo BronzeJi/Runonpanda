@@ -18,7 +18,8 @@ def get_encoding_matrix():
     A = np.zeros((6, 4))
     for i in range(6):
         azi, ele = mic_coords[i]
-        A[i, 0] = 1.0 / np.sqrt(2)  # W component (SN3D)
+        #A[i, 0] = 1.0 / np.sqrt(2)  # W component (SN3D)
+        A[i, 0] = 1.0
         A[i, 1] = np.cos(azi) * np.cos(ele)  # X
         A[i, 2] = np.sin(azi) * np.cos(ele)  # Y
         A[i, 3] = np.sin(ele)  # Z

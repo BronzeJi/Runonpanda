@@ -8,8 +8,10 @@ import tkinter as tk
 from tkinter import messagebox
 import soundfile as sfile
 from matplotlib.pyplot import figure
+from config import Config
 
-from DirAC_run_stft import dirac_run_stft
+import config
+from DirAC_run_stft import dirac_run_stft, cart2sph_vec
 from dirac_init_stft import dirac_init_stft
 from get_bformat import encode_to_b_format
 from headphone_itd_ild_simulation import headphone_itd_ild_simulation
@@ -75,8 +77,12 @@ def runchirp():
     # Create Pyfar Signal Object
     bf_signal = pf.Signal(bfsig_raw, fs)
 
+    config= Config()
     # 7. Define Loudspeaker Directions (7.1 Surround)
-    ls_azimuths = np.array([[ -30.,    0.],[   0.,    0.],[  30.,    0.],[-110.,    0.],[ 110.,    0.], [-150.,    0.], [ 150.,    0.]])
+    #ls_azimuths = np.array([[ -30.,    0.],[   0.,    0.],[  30.,    0.],[-110.,    0.],[ 110.,    0.], [-150.,    0.], [ 150.,    0.]])
+    lsPositions=config.lsPositions
+    ls_azimuths=cart2sph_vec(lsPositions)[:,0:2]
+
 
     print(f"B-format signal generated: {bf_signal.n_samples} samples.")
     print(f"Loudspeaker setup defined for {ls_azimuths.size} channels.")
