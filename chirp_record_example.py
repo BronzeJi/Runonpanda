@@ -10,7 +10,6 @@ import soundfile as sfile
 from matplotlib.pyplot import figure
 from config import Config
 
-import config
 from DirAC_run_stft import dirac_run_stft, cart2sph_vec
 from dirac_init_stft import dirac_init_stft
 from get_bformat import encode_to_b_format

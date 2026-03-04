@@ -7,8 +7,9 @@ import soundfile as sfile
 import sounddevice as sd
 import time
 from matplotlib.animation import FuncAnimation
-
-from DirAC_run_stft import dirac_run_stft
+from config import Config
+import config
+from DirAC_run_stft import dirac_run_stft, cart2sph_vec
 from dirac_init_stft import dirac_init_stft
 from headphone_itd_ild_simulation import headphone_itd_ild_simulation
 
@@ -75,7 +76,13 @@ def matlab_transfer():
     bf_signal = pf.Signal(bfsig_raw, fs)
 
     # 7. Define Loudspeaker Directions (7.1 Surround)
-    ls_azimuths = np.array([[-30., 0.], [0., 0.], [30., 0.], [-110., 0.], [110., 0.], [-150., 0.], [150., 0.]])
+    #ls_azimuths = np.array([[-30., 0.], [0., 0.], [30., 0.], [-110., 0.], [110., 0.], [-150., 0.], [150., 0.]])
+    #config= Config()
+    #lsPositions=config.lsPositions
+    #ls_azimuths=cart2sph_vec(lsPositions)[:,0:2]
+    ls_azimuths = np.array(
+        [[-30, 0], [0, 0], [30, 0], [-110, 0], [110, 0], [-150, 0], [150, 0], [-45, 45], [45, 45], [-135, 45],
+         [135, 45], [0, -90]])
 
     print(f"B-format signal generated: {bf_signal.n_samples} samples.")
     print(f"Loudspeaker setup defined for {ls_azimuths.size} channels.")
