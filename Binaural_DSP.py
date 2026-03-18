@@ -1,8 +1,6 @@
 import numpy as np
 import sofar as sf
-import matplotlib.pyplot as plt
 from scipy.signal import lfilter, resample_poly
-import pyfar as pf
 
 from hrirsDiffuseFieldEQ import hrirsDiffuseFieldEQ
 from BlockConvolver_DSP import BlockConvolverDSP

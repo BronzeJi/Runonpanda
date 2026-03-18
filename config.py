@@ -7,6 +7,16 @@ class Config:
         self.fs = 48000
         self.speedOfSound = 343
         self.blockSize = 64#128#256
+        self.winsize = self.blockSize//2
+
+        # 6. Smoothing parameters (Cycles and frequency limits)
+        self.dir_smooth_cycles = 20
+        self.dir_smooth_limf = 3000
+        self.diff_smooth_cycles = 50
+        self.diff_smooth_limf = 10000
+        self.gain_smooth_cycles = 200
+        self.gain_smooth_limf = 1500
+
         self.temperature = 20
         self.relativeHumidity = 0.5
         self.headRadius = 0.09
@@ -15,7 +25,8 @@ class Config:
         self.ambiOrder = 3
         self.maxre = True
         self.spatialDecoding = 'binaural'
-        self.lsPositions = default_loudspeakers()
+        self.ls_dirs = default_loudspeakers()
+
         self.maximumDelay = self.fs
         self.RT60_Low = 2
         self.RT60_High = 0.5

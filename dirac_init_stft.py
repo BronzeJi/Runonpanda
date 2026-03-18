@@ -5,11 +5,14 @@ from compute_vmic_dec_mtx import compute_vmic_dec_mtx
 from get_gain_table import get_gain_table
 
 
-def dirac_init_stft(ls_dirs, fs):
+def dirac_init_stft(config):
     """
     Python translation of DirAC_init_stft.m.
     Returns a dictionary containing DirAC processing parameters.
     """
+
+    ls_dirs = config.ls_dirs
+    fs = config.fs
     # 1. Sample rate check
     #if fs not in [44100, 48000]:
     #    raise ValueError('Sample rate must be 44.1 or 48 kHz')
@@ -44,16 +47,16 @@ def dirac_init_stft(ls_dirs, fs):
     dirac_struct['decorDelay'] = decor_delay
 
     # 5. STFT parameters
-    winsize =  32#64 #128 #1024
+    winsize =  config.winsize#64 #128 #1024
     dirac_struct['winsize'] = winsize
 
     # 6. Smoothing parameters (Cycles and frequency limits)
-    dir_smooth_cycles = 20
-    dir_smooth_limf = 3000
-    diff_smooth_cycles = 50
-    diff_smooth_limf = 10000
-    gain_smooth_cycles = 200
-    gain_smooth_limf = 1500
+    dir_smooth_cycles = config.dir_smooth_cycles
+    dir_smooth_limf = config.dir_smooth_limf
+    diff_smooth_cycles = config.diff_smooth_cycles
+    diff_smooth_limf = config.diff_smooth_limf
+    gain_smooth_cycles = config.gain_smooth_cycles
+    gain_smooth_limf = config.gain_smooth_limf
 
     # 7. Compute smoothing coefficients
     # freq vector from 0 to fs/2

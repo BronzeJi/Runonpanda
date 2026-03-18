@@ -1,4 +1,3 @@
-import numpy as np
 from scipy.signal.windows import hann
 from scipy.signal import oaconvolve
 
@@ -178,8 +177,8 @@ def dirac_run_stft(insig, dirac_struct):
         in_frame_sig = np.vstack((frame, np.zeros((winsize, n_in_chan))))
         in_frame_sig *= window
 
-        print(f"index{idx}")
-        print_bformat_direction(in_frame_sig)
+        #print(f"index{idx}")
+        #print_bformat_direction(in_frame_sig)
         # 2. FFT (RFFT is more efficient for real signals, but we'll use FFT to match MATLAB)
         in_frame_spec = np.fft.fft(in_frame_sig, axis=0)
         in_frame_spec = in_frame_spec[:fftsize // 2 + 1, :]  # Keep positive freqs
@@ -219,13 +218,13 @@ def dirac_run_stft(insig, dirac_struct):
         #binauralizer---------------------------
         #ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig   comment as the lack of decorrelations
         out_block = binauralizer.process(dir_out_frame_sig)
-        diff_out_block = binauralizer.process(diff_out_frame_sig)
+        #diff_out_block = binauralizer.process(diff_out_frame_sig)
 
         # Add to output buffers
         dir_outsig[idx: idx + fftsize, :] += dir_out_frame_sig
         dir_outsig_bi[idx: idx + fftsize, :] += out_block
         diff_outsig[idx: idx + fftsize, :] += diff_out_frame_sig
-        diff_outsig_bi[idx: idx + fftsize, :] += diff_out_block
+        #diff_outsig_bi[idx: idx + fftsize, :] += diff_out_block
 
 
     dirac_struct["parhistory"] = np.stack(parhistory, axis=0)

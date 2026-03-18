@@ -11,7 +11,6 @@ from config import Config
 import config
 from DirAC_run_stft import dirac_run_stft, cart2sph_vec
 from dirac_init_stft import dirac_init_stft
-from headphone_itd_ild_simulation import headphone_itd_ild_simulation
 
 
 def matlab_transfer():
