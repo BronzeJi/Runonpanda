@@ -44,7 +44,7 @@ def dirac_init_stft(ls_dirs, fs):
     dirac_struct['decorDelay'] = decor_delay
 
     # 5. STFT parameters
-    winsize = 128 #1024
+    winsize =  32#64 #128 #1024
     dirac_struct['winsize'] = winsize
 
     # 6. Smoothing parameters (Cycles and frequency limits)

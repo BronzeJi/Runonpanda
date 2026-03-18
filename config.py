@@ -5,8 +5,8 @@ class Config:
     def __init__(self):
         # default config
         self.fs = 48000
-        self.speedOfSound = 343  # ToDo Check pyFar constants
-        self.blockSize = 256
+        self.speedOfSound = 343
+        self.blockSize = 64#128#256
         self.temperature = 20
         self.relativeHumidity = 0.5
         self.headRadius = 0.09

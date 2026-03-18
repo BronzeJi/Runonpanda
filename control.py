@@ -66,7 +66,7 @@ def matlab_transfer():
 
     # 6. Organize into Pyfar Signal
     # Pyfar expects (channels, samples)
-    bfsig_raw = np.vstack([bw, bx, by, bz*0])
+    bfsig_raw = np.vstack([bw, bx, by, bz])
     # Normalize and apply fade-out (last 501 samples)
     bfsig_raw /= (np.max(np.abs(bfsig_raw)) * 3)
     fade = np.linspace(1, 0, 501)
