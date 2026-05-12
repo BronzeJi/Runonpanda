@@ -1,15 +1,10 @@
 import numpy as np
 import pyfar as pf
-from scipy.signal import butter, lfilter, firwin
 import matplotlib.pyplot as plt
-from IPython.display import Audio, display
-import soundfile as sfile
 import sounddevice as sd
-import time
 from matplotlib.animation import FuncAnimation
-from config import Config
-import config
 from DirAC_run_stft import dirac_run_stft, cart2sph_vec
+from config import Config
 from dirac_init_stft import dirac_init_stft
 
 
@@ -41,6 +36,10 @@ def matlab_transfer():
     ele2 = (ele2_ramp / siglen) * 180 * (np.pi / 180)
 
     # 4. Generate B-Format Signals (W, X, Y, Z)
+    # bw = (sig2 ) / np.sqrt(2)
+    # bx = sig2 * np.cos(azi2) * np.cos(ele2)
+    # by = sig2 * np.sin(azi2) * np.cos(ele2)
+    # bz = sig2 * np.sin(ele2)
     bw = (sig1 + sig2) / np.sqrt(2)
     bx = sig1 * np.cos(azi1) * np.cos(ele1) + sig2 * np.cos(azi2) * np.cos(ele2)
     by = sig1 * np.sin(azi1) * np.cos(ele1) + sig2 * np.sin(azi2) * np.cos(ele2)
@@ -73,53 +72,22 @@ def matlab_transfer():
 
     # Create Pyfar Signal Object
     bf_signal = pf.Signal(bfsig_raw, fs)
-
-    # 7. Define Loudspeaker Directions (7.1 Surround)
-    #ls_azimuths = np.array([[-30., 0.], [0., 0.], [30., 0.], [-110., 0.], [110., 0.], [-150., 0.], [150., 0.]])
-    #config= Config()
-    #lsPositions=config.lsPositions
-    #ls_azimuths=cart2sph_vec(lsPositions)[:,0:2]
-    ls_azimuths = np.array(
-        [[-30, 0], [0, 0], [30, 0], [-110, 0], [110, 0], [-150, 0], [150, 0], [-45, 45], [45, 45], [-135, 45],
-         [135, 45], [0, -90]])
-
     print(f"B-format signal generated: {bf_signal.n_samples} samples.")
-    print(f"Loudspeaker setup defined for {ls_azimuths.size} channels.")
 
-    DirAC_struct = dirac_init_stft(ls_azimuths, fs)
-    # 1. Compute the linear decoding
-    lin_data = (bf_signal.time.T @ DirAC_struct['decodingMtx'].T) / np.sqrt(7)
-    # 2. Create PyFar Signal (expects Channels x Samples)
-    lin_sig_2d = pf.Signal(lin_data.T, fs)
-    hp_output = headphone_itd_ild_simulation(lin_sig_2d.time.T, DirAC_struct)
-    # 3. Save (soundfile wants Samples x Channels)
-    #sfile.write('Bi_rotatingBand.wav', hp_output, fs)
-
-    [LSsig_2D, dir_outsig_bi, DIRsig_2D, DIFFsig_2D, DirAC_struct] = dirac_run_stft(bf_signal.time.T, DirAC_struct)# diffuse has been changed to dir bi
-    dirsig = pf.Signal(LSsig_2D.T, fs)
-    dirAC_hp_output = headphone_itd_ild_simulation(dirsig.time.T, DirAC_struct)
-    #sfile.write('DirAC_Bi_rotatingBand.wav', dirAC_hp_output, fs)
-    #sfile.write('DirAC_ls_rotatingBand.wav', LSsig_2D, fs)
-    # 4. Play
-    #display(Audio(lin_sig_2d.time, rate=fs))
-    norm_sig = hp_output / (np.max(np.abs(hp_output)) + 1e-10)
-    dirAC_norm_sig = dirAC_hp_output / (np.max(np.abs(dirAC_hp_output)) + 1e-10)
-
-    plt.plot(dirAC_hp_output)
+    config=Config()
+    config.recording_fs = fs
+    config.slow_n = 1
+    DirAC_struct,binauralizer = dirac_init_stft(config)
+    [DIRsig_bi, DirAC_struct] = dirac_run_stft(bf_signal.time.T, binauralizer, DirAC_struct)# diffuse has been changed to dir bi
+    plt.plot(DIRsig_bi)
     plt.show()
-
-    plt.plot(DIFFsig_2D)
-    plt.show()
-
-    sd.play(dir_outsig_bi, fs)
-    sd.wait()
-    sd.play(dirAC_norm_sig, fs)
+    sd.play(DIRsig_bi, fs)
     sd.wait()
 
     #ax=pf.plot.time(dirAC_norm_sig)
     #ax.legend(loc="lower center")
     #plt.show()
-    return dirAC_norm_sig,DirAC_struct
+    return DIRsig_bi,DirAC_struct
 
 
 
@@ -127,7 +95,38 @@ print("start debug")
 dirAC_norm_sig,DirAC_struct=matlab_transfer()
 
 
+# Assuming DirAC_struct.parhistory is a NumPy array with shape (time_frames, freq_bins, params)
+parhistory = DirAC_struct['parhistory']  # or DirAC_struct.parhistory depending on your structure
 
+# Azimuth
+plt.figure()
+plt.imshow(parhistory[:, :, 0].T, aspect='auto', origin='lower')
+plt.colorbar()
+plt.title('Azimuth / 3D case')
+plt.xlabel('Time frame')
+plt.ylabel('Freq bin')
+
+# Elevation
+plt.figure()
+plt.imshow(parhistory[:, :, 1].T, aspect='auto', origin='lower')
+plt.colorbar()
+plt.title('Elevation / 3D case')
+plt.xlabel('Time frame')
+plt.ylabel('Freq bin')
+
+# Diffuseness
+plt.figure()
+plt.imshow(parhistory[:, :, 3].T, aspect='auto', origin='lower')
+plt.colorbar()
+plt.title('Diffuseness / 3D case')
+plt.xlabel('Time frame')
+plt.ylabel('Freq bin')
+
+plt.show()
+
+parhistory = np.asarray(DirAC_struct["parhistory"])
+print(f"parhistory shape: {parhistory.shape}")
+print(f"Total frames: {parhistory.shape[0]}")
 
 azi = DirAC_struct["parhistory"][:,:,0]
 ele = DirAC_struct["parhistory"][:,:,1]

@@ -4,9 +4,12 @@ from scipy.signal import oaconvolve
 from Binaural_DSP import BinauralDSP, sph2cart
 from compute_directional_parameters import compute_directional_parameters
 from interpolate_filter_spec import interpolate_filter_spec
+from sampling_rate_convention import adapt_spectrum_rate
 from updateDirectFilters import update_direct_filters
+from update_hrtf_filter import update_hrtf_filters
 from updatediffusefilters import update_diffuse_filters
 from config import Config,get_ls
+import warnings
 
 import numpy as np
 
@@ -114,7 +117,7 @@ def fft_filter_multichannel(filt, signal):
 
     return out
 
-def dirac_run_stft(insig, dirac_struct):
+def dirac_run_stft(insig,binauralizer, dirac_struct):
     """
     Run-time processing of 2D or 3D virtual-microphone STFT DirAC.
 
@@ -142,118 +145,57 @@ def dirac_run_stft(insig, dirac_struct):
     # Allocate output arrays
     total_len = insig_padded.shape[0] + fftsize
     dir_outsig = np.zeros((total_len, n_out_chan))
-    diff_outsig = np.zeros((total_len, n_out_chan))
-    dir_outsig_bi =np.zeros((total_len, 2))
-    diff_outsig_bi =np.zeros((total_len, 2))
     # Window (Hann window padded to fftsize)
     window = hann(winsize, sym=False)
     window = np.pad(window, (0, winsize), 'constant')
     window = window[:, np.newaxis]  # [fftsize x 1] for broadcasting
-
-    # Initialize smoothing parameters in struct
-    dirac_struct['Intensity_smooth'] = 0
-    dirac_struct['Intensity_short_smooth'] = 0
-    dirac_struct['energy_smooth'] = 0
-    dirac_struct['gains_smooth'] = 0
     parhistory = []  # list of frames
 
-
-
-    #binauralizer
-    config = Config()
-    config.lsPositions = get_ls((dirac_struct['ls_dirs'][:,0]),(dirac_struct['ls_dirs'][:,1]))
-
-
-    binauralizer = BinauralDSP(config, config.lsPositions.shape[0])
-    ls_doa = cart2sph_vec(config.lsPositions)
-    binauralizer.set_doa(ls_doa[:, 0], ls_doa[:, 1])
-    assert dirac_struct['fs'] == binauralizer.fs
 
     # Main STFT loop
     for idx in range(0, (n_hop - 1) * hopsize, hopsize):
         # 1. Select input frame and apply window
         # MATLAB idx+(1:winsize) becomes idx : idx+winsize
         frame = insig_padded[idx: idx + winsize, :]
-        in_frame_sig = np.vstack((frame, np.zeros((winsize, n_in_chan))))
+        in_frame_sig = np.vstack((frame, np.zeros((winsize, n_in_chan))))#zero padding
         in_frame_sig *= window
 
         #print(f"index{idx}")
         #print_bformat_direction(in_frame_sig)
-        # 2. FFT (RFFT is more efficient for real signals, but we'll use FFT to match MATLAB)
-        in_frame_spec = np.fft.fft(in_frame_sig, axis=0)
-        in_frame_spec = in_frame_spec[:fftsize // 2 + 1, :]  # Keep positive freqs
+        # 2. FFT (RFFT is more efficient for real signals)
+        in_frame_spec_unsrc = np.fft.rfft(in_frame_sig, n=fftsize, axis=0)
+        in_frame_spec=in_frame_spec_unsrc
+        # # 2.5 src resampling by zeropadding/truncation # tricky as the alpha need to be defined at the begining acordin to the winsize.
+        # in_frame_spec, fftsize_for_processing = adapt_spectrum_rate(
+        #     in_frame_spec_unsrc,
+        #     current_fs=dirac_struct["slow_fs"],
+        #     target_fs=dirac_struct["fs"],
+        #     current_fftsize=fftsize
+        # )
 
         # 3. Parameter estimation
-        # Note: computeDirectionalParameters, updateDirectFilters, etc. 
-        # must be defined elsewhere in your python project
         pars, dirac_struct = compute_directional_parameters(in_frame_spec[::2, :], dirac_struct)
         parhistory.append(pars)  # pars shape: (freq, params)
 
-
-
         # 4. Filter estimation
-        direct_filter_spec = update_direct_filters(pars, dirac_struct)
-        diffuse_filter_spec = update_diffuse_filters(pars, dirac_struct)
+        update_hrtf_filters(pars, dirac_struct, binauralizer)
+        dir_out_frame_spec=binauralizer.process(in_frame_spec) #todo, the inframespec signal should be mono
 
-        # 5. Interpolate filters (assuming these functions return [fftsize/2 + 1, 1])
-        direct_filter_spec = interpolate_filter_spec(direct_filter_spec)
-        diffuse_filter_spec = interpolate_filter_spec(diffuse_filter_spec)
-
-        # 6. Synthesis: virtual microphones + filtering
-        # MATLAB: inFramespec * decodingMtx.'
-        lin_out_frame_spec = in_frame_spec @ dirac_struct['decodingMtx'].T
-
-        dir_out_frame_spec = direct_filter_spec * lin_out_frame_spec
-        diff_out_frame_spec = diffuse_filter_spec * lin_out_frame_spec
-
-        # 7. Overlap-add reconstruction (IFFT)
+        # 5. Overlap-add reconstruction (IFFT)
         # Reconstruct full spectrum for complex IFFT
         def build_full_spec(spec):
             upper = np.conj(np.flipud(spec[1:-1, :]))
             return np.vstack((spec, upper))
-
         dir_out_frame_sig = np.real(np.fft.ifft(build_full_spec(dir_out_frame_spec), axis=0))
-        diff_out_frame_sig = np.real(np.fft.ifft(build_full_spec(diff_out_frame_spec), axis=0))
-
-        #binauralizer---------------------------
-        #ls_out_frame_sig=dir_out_frame_sig+diff_out_frame_sig   comment as the lack of decorrelations
-        out_block = binauralizer.process(dir_out_frame_sig)
-        #diff_out_block = binauralizer.process(diff_out_frame_sig)
-
         # Add to output buffers
         dir_outsig[idx: idx + fftsize, :] += dir_out_frame_sig
-        dir_outsig_bi[idx: idx + fftsize, :] += out_block
-        diff_outsig[idx: idx + fftsize, :] += diff_out_frame_sig
-        #diff_outsig_bi[idx: idx + fftsize, :] += diff_out_block
-
 
     dirac_struct["parhistory"] = np.stack(parhistory, axis=0)
-
     # Remove delays
     dir_outsig = dir_outsig[hopsize:, :]
-    diff_outsig = diff_outsig[hopsize:, :]
-    #dir_outsig_bi=dir_outsig_bi[hopsize:, :]
-
-
-    # 8. Apply decorrelation
-    if dirac_struct.get('decorDelay') and dirac_struct['decorDelay'] != 0:
-        delay = dirac_struct['decorDelay']
-        temp_sig = np.vstack((diff_outsig, np.zeros((delay, n_out_chan))))
-        temp_sig = fft_filter_multichannel(dirac_struct['decorFilt'], temp_sig)
-        diff_outsig = temp_sig[delay:, :]
-    else:
-        diff_outsig = fft_filter_multichannel(dirac_struct['decorFilt'], diff_outsig)
-
     # 9. Final truncation to original length
-    # MATLAB: hopsize+(1:lInsig)
     start_idx = hopsize
     end_idx = hopsize + l_insig
-
     dir_sig_final = dir_outsig[start_idx:end_idx, :]
-    diff_sig_final = diff_outsig[start_idx:end_idx, :]
-    ls_sig = dir_sig_final + diff_sig_final
 
-    #dir_outsig_bi =np.zeros((total_len, 2))
-    #dir_outsig_bi = binauralizer.process(ls_sig)
-
-    return ls_sig, dir_outsig_bi, dir_sig_final, diff_outsig, dirac_struct
+    return dir_sig_final, dirac_struct

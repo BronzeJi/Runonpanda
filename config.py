@@ -4,10 +4,15 @@ import numpy as np
 class Config:
     def __init__(self):
         # default config
+        self.recording_fs = 192000
+        self.slow_n=64
+        self.slow_fs=int(round(self.recording_fs/self.slow_n))
         self.fs = 48000
         self.speedOfSound = 343
-        self.blockSize = 64#128#256
-        self.winsize = self.blockSize//2
+        self.frame_duration_ms = 0.5
+        self.winsize = int(self.frame_duration_ms * self.fs / self.slow_fs *10**(-3)* self.fs) #512#32
+        self.fftsize = 2 * self.winsize
+        self.hopsize = self.winsize // 2
 
         # 6. Smoothing parameters (Cycles and frequency limits)
         self.dir_smooth_cycles = 20
