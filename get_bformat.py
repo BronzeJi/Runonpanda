@@ -39,3 +39,12 @@ def encode_to_b_format(mic_signals):
     b_format = np.dot(encoding_matrix, mic_signals.T)
     return b_format
 
+
+# for cpp code convertion
+if __name__ == '__main__':
+    E = get_encoding_matrix()  # shape (4, 6)
+    print("static const float kEncMatrix[4][6] = {")
+    for row in E:
+        vals = ", ".join(f"{v:.8f}f" for v in row)
+        print(f"    {{ {vals} }},")
+    print("};")

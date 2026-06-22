@@ -13,54 +13,6 @@ import warnings
 
 import numpy as np
 
-def print_bformat_direction(hop_128x4, order="fuma"):
-    """
-    Estimate and print DOA from a Hann-windowed B-format hop of shape (N, 4).
-
-    Parameters
-    ----------
-    hop_128x4 : np.ndarray
-        Shape (N, 4). Can be real (time-domain) or complex (TF-domain).
-    order : str
-        "fuma" assumes channel order [W, X, Y, Z]
-        "acn"  assumes ACN order [W, Y, Z, X] for FOA (0,1,2,3)
-
-    Prints
-    ------
-    Azimuth (deg):  -180..180  (0 = +X/front, +90 = +Y/left)
-    Elevation (deg): -90..90   (+ = up)
-    """
-    B = np.asarray(hop_128x4)
-    if B.ndim != 2 or B.shape[1] != 4:
-        raise ValueError(f"Expected shape (N,4), got {B.shape}")
-
-    # Unpack channels
-    if order.lower() == "fuma":
-        W, X, Y, Z = B[:, 0], B[:, 1], B[:, 2], B[:, 3]
-    elif order.lower() == "acn":
-        # FOA ACN: [0,1,2,3] = [W, Y, Z, X]
-        W, Y, Z, X = B[:, 0], B[:, 1], B[:, 2], B[:, 3]
-    else:
-        raise ValueError('order must be "fuma" or "acn"')
-
-    # Active-intensity-like vector (works for real or complex)
-    # (If complex, uses Re{W * conj(XYZ)} )
-    Ix = np.sum(np.real(W * np.conj(X)))
-    Iy = np.sum(np.real(W * np.conj(Y)))
-    Iz = np.sum(np.real(W * np.conj(Z)))
-
-    # If signal is extremely small, avoid nonsense angles
-    mag = np.sqrt(Ix*Ix + Iy*Iy + Iz*Iz)
-    if mag < 1e-12:
-        print("Direction undefined (very low energy).")
-        return
-
-    az = np.degrees(np.arctan2(Iy, Ix))  # -180..180
-    el = np.degrees(np.arctan2(Iz, np.sqrt(Ix*Ix + Iy*Iy)))  # -90..90
-
-    print(f"Azimuth:   {az:.2f}°")
-    print(f"Elevation: {el:.2f}°")
-
 def cart2sph_vec(cart):
     """
     Vectorized conversion from Cartesian to spherical coordinates.

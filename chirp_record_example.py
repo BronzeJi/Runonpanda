@@ -39,38 +39,38 @@ def runchirp():
     #
     #
     #
-    # sd._terminate()
-    # sd._initialize()
-    # sd.default.device = [0, 0]
-    # #plt.close()
-    # x = pf.signals.exponential_sweep_time(
-    #     n_samples=sig_time * fs,
-    #     frequency_range=[fh, fl],
-    #     sampling_rate=fs)
-    #
-    # x_padded = pf.dsp.pad_zeros(x, pad_width=int(record_time * x.sampling_rate))
-    # # WATCH YOUR OUTPUT AND INPUT LEVEL, channels settings are for input.
-    # # raise NotImplementedError()# input channel 10
-    # recording = sd.playrec(
-    #     x_padded.time.T, x_padded.sampling_rate, channels=10,
-    #     blocking=True)
-    # # raise NotImplementedError() # input channel average ??
-    # #recording_upsampled = signal.resample_poly(recording, up=2, down=1, axis=0)
-    # #y_signal = pf.Signal(recording_upsampled[:,2:8].T, x_padded.sampling_rate) #channel 2-7
-    # y_signal = pf.Signal(recording[:, 2:8].T, x_padded.sampling_rate)
-    #
-    # #pf.io.write_audio(y_signal, "y_signalcloseright.wav")
-    # y_bandpassed = pf.dsp.filter.butterworth(
-    #     y_signal,
-    #     N=4,
-    #     frequency=[fl, fh],
-    #     btype='bandpass'
-    # )
-    # #y=recording[:,2:8]
-    # #x_reference = pf.Signal(recording.T, x_padded.sampling_rate)
-    #
-    # # 4. Generate B-Format Signals (W, X, Y, Z)
-    # bw, bx, by, bz = encode_to_b_format(y_bandpassed.time.T)
+    sd._terminate()
+    sd._initialize()
+    sd.default.device = [0, 0]
+    #plt.close()
+    x = pf.signals.exponential_sweep_time(
+        n_samples=sig_time * fs,
+        frequency_range=[fh, fl],
+        sampling_rate=fs)
+
+    x_padded = pf.dsp.pad_zeros(x, pad_width=int(record_time * x.sampling_rate))
+    # WATCH YOUR OUTPUT AND INPUT LEVEL, channels settings are for input.
+    # raise NotImplementedError()# input channel 10
+    recording = sd.playrec(
+        x_padded.time.T, x_padded.sampling_rate, channels=10,
+        blocking=True)
+    # raise NotImplementedError() # input channel average ??
+    #recording_upsampled = signal.resample_poly(recording, up=2, down=1, axis=0)
+    #y_signal = pf.Signal(recording_upsampled[:,2:8].T, x_padded.sampling_rate) #channel 2-7
+    y_signal = pf.Signal(recording[:, 2:8].T, x_padded.sampling_rate)
+
+    #pf.io.write_audio(y_signal, "y_signalcloseright.wav")
+    y_bandpassed = pf.dsp.filter.butterworth(
+        y_signal,
+        N=4,
+        frequency=[fl, fh],
+        btype='bandpass'
+    )
+    #y=recording[:,2:8]
+    #x_reference = pf.Signal(recording.T, x_padded.sampling_rate)
+
+    # 4. Generate B-Format Signals (W, X, Y, Z)
+    bw, bx, by, bz = encode_to_b_format(y_bandpassed.time.T)
     # plt.figure(1)
     # pf.plot.spectrogram(pf.Signal(bw,fs),
     #                     # pyfar arguments
@@ -81,12 +81,12 @@ def runchirp():
     #                     cmap="viridis",
     #                     )
     # plt.show()
-    #
-    # # 6. Organize into Pyfar Signal
-    # # Pyfar expects (channels, samples)
-    # bfsig_raw = np.vstack([bw, bx, by, bz])
-    # # Normalize and apply fade-out (last 501 samples)
-    # bfsig_raw /= (np.max(np.abs(bfsig_raw)) * 3)
+
+    # 6. Organize into Pyfar Signal
+    # Pyfar expects (channels, samples)
+    bfsig_raw = np.vstack([bw, bx, by, bz])
+    # Normalize and apply fade-out (last 501 samples)
+    bfsig_raw /= (np.max(np.abs(bfsig_raw)) * 3)
     #
     # #save
     # np.savez(
@@ -100,20 +100,20 @@ def runchirp():
     #     record_time=record_time,
     # )
     # print("Saved bfsig_close_right_back.npz")
-    import numpy as np
-
-    data = np.load("./recordings/bfsig_close_right_left.npz")
-    bfsig_raw = data["bfsig_raw"]
-    fs = int(data["fs"])
-    fl = float(data["fl"])
-    fh = float(data["fh"])
+    # import numpy as np
+    #
+    # data = np.load("./recordings/bfsig_close_right_left.npz")
+    # bfsig_raw = data["bfsig_raw"]
+    # fs = int(data["fs"])
+    # fl = float(data["fl"])
+    # fh = float(data["fh"])
 
     ratio=config.fs/config.slow_fs
     frac = Fraction(ratio).limit_denominator(1000)
     up, down = frac.numerator, frac.denominator
     bfsig_raw_48k = resample_poly(bfsig_raw, up=up, down=down, axis=-1, window=('kaiser', 14.0))
-
-    plt.figure(1)
+    #
+    # plt.figure(1)
     pf.plot.spectrogram(
         pf.Signal(bfsig_raw[0,:],config.recording_fs),
         window_overlap_fct=0.75,
@@ -155,28 +155,28 @@ def runchirp():
 
     # DIRsig_bi_bandpassed is a pf.Signal; .time has shape (n_channels, n_samples)
     # Channel 0
-    plt.figure(4)
-    pf.plot.spectrogram(
-        DIRsig_bi_bandpassed[0],
-        window_overlap_fct=0.75,
-        window_length=config.winsize,
-        unit="ms",
-        cmap="viridis",
-    )
-    plt.gca().set_ylim(20, 5000)
-
-    # Channel 1
-    plt.figure(5)
-    pf.plot.spectrogram(
-        DIRsig_bi_bandpassed[1],
-        window_overlap_fct=0.75,
-        window_length=config.winsize,
-        unit="ms",
-        cmap="viridis",
-    )
-    plt.gca().set_ylim(20, 5000)
-
-    plt.show()
+    # plt.figure(4)
+    # pf.plot.spectrogram(
+    #     DIRsig_bi_bandpassed[0],
+    #     window_overlap_fct=0.75,
+    #     window_length=config.winsize,
+    #     unit="ms",
+    #     cmap="viridis",
+    # )
+    # plt.gca().set_ylim(20, 5000)
+    #
+    # # Channel 1
+    # plt.figure(5)
+    # pf.plot.spectrogram(
+    #     DIRsig_bi_bandpassed[1],
+    #     window_overlap_fct=0.75,
+    #     window_length=config.winsize,
+    #     unit="ms",
+    #     cmap="viridis",
+    # )
+    # plt.gca().set_ylim(20, 5000)
+    #
+    # plt.show()
 
     parhistory = DirAC_struct['parhistory']  # or DirAC_struct.parhistory depending on your structure
     n_frames, n_bins, _ = parhistory.shape
@@ -219,7 +219,7 @@ def runchirp():
 
     sd._terminate()
     sd._initialize()
-    sd.default.device = 1,2 #headphone
+    sd.default.device = 2,1 #headphone
     sd.play(DIRsig_bi_bandpassed.time.T, fs)
     sd.wait()
     #sd.play(DIRsig_2D_norm, 12000)
@@ -227,30 +227,30 @@ def runchirp():
     #sf.write("output_closeright.wav", DIRsig_2D_norm_bi, 12000)
 
     # Azimuth
-    plt.figure(6)
-    plt.imshow(parhistory[:, :, 0].T, aspect='auto', origin='lower')
-    plt.colorbar()
-    plt.title('Azimuth / 3D case')
-    plt.xlabel('Time frame')
-    plt.ylabel('Freq bin')
-
-    # Elevation
-    plt.figure(7)
-    plt.imshow(parhistory[:, :, 1].T, aspect='auto', origin='lower')
-    plt.colorbar()
-    plt.title('Elevation / 3D case')
-    plt.xlabel('Time frame')
-    plt.ylabel('Freq bin')
-
-    # Diffuseness
-    plt.figure(8)
-    plt.imshow(parhistory[:, :, 3].T, aspect='auto', origin='lower')
-    plt.colorbar()
-    plt.title('Diffuseness / 3D case')
-    plt.xlabel('Time frame')
-    plt.ylabel('Freq bin')
-
-    plt.show()
+    # plt.figure(6)
+    # plt.imshow(parhistory[:, :, 0].T, aspect='auto', origin='lower')
+    # plt.colorbar()
+    # plt.title('Azimuth / 3D case')
+    # plt.xlabel('Time frame')
+    # plt.ylabel('Freq bin')
+    #
+    # # Elevation
+    # plt.figure(7)
+    # plt.imshow(parhistory[:, :, 1].T, aspect='auto', origin='lower')
+    # plt.colorbar()
+    # plt.title('Elevation / 3D case')
+    # plt.xlabel('Time frame')
+    # plt.ylabel('Freq bin')
+    #
+    # # Diffuseness
+    # plt.figure(8)
+    # plt.imshow(parhistory[:, :, 3].T, aspect='auto', origin='lower')
+    # plt.colorbar()
+    # plt.title('Diffuseness / 3D case')
+    # plt.xlabel('Time frame')
+    # plt.ylabel('Freq bin')
+    #
+    # plt.show()
     return DirAC_struct
 
 
